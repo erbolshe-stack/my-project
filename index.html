@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бюджет и Закупки — Прототип v0</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <h1>Система автоматизации бюджетирования и закупочного контроля</h1>
+  <p class="version-tag">v0 — кликабельный прототип, данные хранятся локально в браузере</p>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="budget">Модуль 1 · Бюджет</button>
+    <button class="tab-btn" data-tab="procurement">Модуль 2 · Закупки</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ===================== MODULE 1: BUDGET ===================== -->
+  <section id="tab-budget" class="tab-panel active">
+
+    <div class="summary-cards" id="budget-summary"></div>
+
+    <div class="panel">
+      <h2>Прогноз бюджета на следующий год</h2>
+      <div class="inline-fields">
+        <label>Ставка инфляции, %
+          <input type="number" id="inflation-rate" step="0.1" value="7.5">
+        </label>
+        <div class="forecast-total">Прогноз портфеля на след. год: <strong id="inflation-forecast-total">—</strong></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header-row">
+        <h2>Статьи бюджета (OPEX/CAPEX)</h2>
+        <div class="toolbar">
+          <button id="btn-add-category" class="btn">+ Добавить статью</button>
+          <label class="btn upload-btn">Импорт CSV
+            <input type="file" id="import-budget-csv" accept=".csv" hidden>
+          </label>
+        </div>
+      </div>
+      <p class="hint">Формат CSV (без заголовка или с заголовком): <code>наименование,план_на_год</code></p>
+      <div class="table-scroll">
+        <table id="budget-table">
+          <thead>
+            <tr>
+              <th>Статья</th>
+              <th>План на год</th>
+              <th>Факт YTD</th>
+              <th>% исполнения</th>
+              <th>Остаток</th>
+              <th>Прогноз след. года</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="budget-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>План/Факт по месяцам — портфель целиком</h2>
+      <p class="hint">План распределён равномерно по месяцам (сезонность по умолчанию). Факт вводится по каждой статье через карточку «Ввод факта».</p>
+      <div id="budget-chart" class="chart"></div>
+    </div>
+
+  </section>
+
+  <!-- ===================== MODULE 2: PROCUREMENT ===================== -->
+  <section id="tab-procurement" class="tab-panel">
+
+    <div class="panel">
+      <div class="panel-header-row">
+        <h2>Предмет закупки</h2>
+        <div class="toolbar">
+          <select id="subject-select"></select>
+          <button id="btn-add-subject" class="btn">+ Новый предмет</button>
+          <button id="btn-delete-subject" class="btn btn-danger">Удалить предмет</button>
+        </div>
+      </div>
+      <div class="inline-fields">
+        <label>Наименование предмета закупа
+          <input type="text" id="subject-name" placeholder="напр. Поставка сетевого оборудования Cisco ACI">
+        </label>
+        <label>Сумма от СОП (заявленная потребность)
+          <input type="number" id="subject-sop" step="1">
+        </label>
+      </div>
+    </div>
+
+    <div class="summary-cards" id="procurement-summary"></div>
+
+    <div class="panel">
+      <h2>Пороги проверки (настраиваемые правила)</h2>
+      <div class="inline-fields">
+        <label>Превышение цены над бенчмарком, %
+          <input type="number" id="th-bench" step="1">
+        </label>
+        <label>Маржа интегратора выше, %
+          <input type="number" id="th-margin" step="1">
+        </label>
+        <label>Мин. длина текста обоснования, симв.
+          <input type="number" id="th-just" step="1">
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header-row">
+        <h2>Строки спецификации (BOM)</h2>
+        <div class="toolbar">
+          <button id="btn-add-bom-line" class="btn">+ Добавить строку</button>
+          <label class="btn upload-btn">Импорт CSV
+            <input type="file" id="import-bom-csv" accept=".csv" hidden>
+          </label>
+        </div>
+      </div>
+      <p class="hint">Формат CSV: <code>наименование,кол-во,цена_за_ед,себестоимость_за_ед,бенчмарк_рынка,способ(tender|sole|direct),текст_обоснования</code>. Себестоимость и бенчмарк можно оставить пустыми.</p>
+      <div class="table-scroll">
+        <table id="bom-table">
+          <thead>
+            <tr>
+              <th>Наименование</th>
+              <th>Кол-во</th>
+              <th>Цена/ед</th>
+              <th>Сумма</th>
+              <th>Себест./ед</th>
+              <th>Бенчмарк</th>
+              <th>Способ</th>
+              <th>Обоснование</th>
+              <th>Флаги</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="bom-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- ===================== MODAL: MONTHLY ACTUALS ===================== -->
+<div id="category-modal" class="modal hidden">
+  <div class="modal-content">
+    <button class="modal-close" id="category-modal-close">&times;</button>
+    <h3 id="category-modal-title"></h3>
+    <p class="hint">Введите факт по месяцам. План на месяц показан для справки (равномерное распределение годового плана).</p>
+    <div class="month-grid" id="category-month-inputs"></div>
+    <div id="category-mini-chart" class="chart chart-mini"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
